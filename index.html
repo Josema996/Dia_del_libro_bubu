@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Feliz Día del Libro, Bubu 📖</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=Lato:wght@300;400;700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ph: clamp(240px, 42vw, 350px);
+  --bh: calc(var(--ph) * 1.34);
+  --cream:#fdf8ef;
+  --page:#faf3e0;
+  --gold:#c8962e;
+  --rust:#b5451b;
+  --brown:#5c3317;
+  --cover1:#9e3810;
+  --cover2:#c0561a;
+  --spine:#5c1e05;
+}
+
+body{
+  min-height:100vh;
+  background:radial-gradient(ellipse at 55% 25%, #ffe9b5 0%, #f8d48a 45%, #e8aa55 100%);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  font-family:'Lato',sans-serif;
+  overflow:hidden;position:relative;gap:22px;
+}
+
+/* ── Floating particles ── */
+.petal{position:fixed;top:-50px;animation:fall linear infinite;pointer-events:none;user-select:none;}
+@keyframes fall{
+  0%  {transform:translateY(0) rotate(0deg) translateX(0);opacity:.85}
+  50% {transform:translateY(50vh) rotate(200deg) translateX(22px);opacity:.6}
+  100%{transform:translateY(110vh) rotate(360deg) translateX(-15px);opacity:0}
+}
+
+/* ── Badge ── */
+.badge{
+  position:fixed;top:16px;right:18px;
+  background:var(--rust);color:#fce8c2;
+  font-family:'Playfair Display',serif;font-size:.72rem;
+  padding:6px 16px;border-radius:20px;letter-spacing:.06em;
+  box-shadow:0 3px 14px rgba(0,0,0,.22);z-index:100;
+}
+
+/* ══════════════════════════════════════
+   CLIP FRAME
+   ══════════════════════════════════════ */
+.clip-frame{
+  width: var(--ph);
+  height: var(--bh);
+  overflow:hidden;
+  position:relative;
+  cursor:pointer;
+  transition: width 1s cubic-bezier(.65,0,.35,1),
+              box-shadow .8s ease,
+              border-radius .8s ease;
+  box-shadow:
+    -5px  1px 0 1px #d4b878,
+    -9px  3px 0 1px #c4a860,
+    -13px 5px 0 1px #b49852,
+    0 18px 50px rgba(0,0,0,.45);
+  border-radius: 2px 8px 8px 2px;
+}
+.clip-frame.open{
+  width: calc(var(--ph) * 2);
+  box-shadow: 0 22px 65px rgba(0,0,0,.42);
+  border-radius: 6px;
+  cursor:default;
+}
+
+/* ══════════════════════════
+   BOOK WRAP
+   ══════════════════════════ */
+.book-wrap{
+  width: calc(var(--ph) * 2);
+  height: var(--bh);
+  position:absolute;right:0;top:0;
+}
+
+/* ── Spread background ── */
+.spread{
+  position:absolute;inset:0;
+  display:grid;grid-template-columns:1fr 1fr;
+  background: var(--page);
+  border-radius:6px;
+  overflow:hidden;
+}
+.spread::after{
+  content:'';position:absolute;
+  left:50%;top:0;bottom:0;width:14px;
+  transform:translateX(-50%);
+  background:linear-gradient(to right,
+    rgba(0,0,0,.2) 0%, rgba(0,0,0,.05) 35%,
+    rgba(0,0,0,.05) 65%, rgba(0,0,0,.2) 100%);
+  z-index:4;pointer-events:none;
+}
+
+/* ── Spread contents ── */
+.sc{
+  position:absolute;inset:0;
+  display:grid;grid-template-columns:1fr 1fr;
+  opacity:0;transition:opacity .4s ease;
+  pointer-events:none;z-index:0;
+}
+.sc.active{opacity:1;pointer-events:auto;z-index:1;}
+.sc.top{z-index:2;}
+
+.pl,.pr{
+  padding: clamp(22px,3.5vw,40px) clamp(18px,3vw,34px);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;
+  position:relative;overflow:hidden;
+}
+.pl{ border-right:1px solid #ddd0b0; }
+.pl::before,.pr::before{
+  content:'';position:absolute;inset:0;
+  background:repeating-linear-gradient(transparent,transparent 26px,#e4d5b4 27px);
+  opacity:.22;pointer-events:none;
+}
+
+/* Page number */
+.pn{position:absolute;bottom:12px;font-size:.6rem;color:#b09060;letter-spacing:.12em;}
+.pn.l{left:16px;} .pn.r{right:16px;}
+
+/* Typography */
+.lbl{
+  font-size:.8rem;letter-spacing:.18em;color:#b8975a;
+  text-transform:uppercase;font-weight:700;
+  opacity:0;animation:fu .55s ease forwards;
+}
+.ttl{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.3rem,2.4vw,1.9rem);
+  color:var(--rust);text-align:center;line-height:1.3;
+  opacity:0;animation:fu .55s ease .1s forwards;
+}
+.ttl em{font-style:italic;color:var(--cover1);}
+.divl{
+  width:44px;height:2px;
+  background:linear-gradient(to right,transparent,var(--gold),transparent);
+  opacity:0;animation:fu .5s ease .18s forwards;
+}
+.body{
+  font-family:'Playfair Display',serif;font-style:italic;
+  font-size:clamp(.9rem,1.55vw,1.08rem);
+  color:var(--brown);text-align:center;line-height:1.75;
+  opacity:0;animation:fu .55s ease .25s forwards;max-width:95%;
+}
+.sig{
+  font-family:'Playfair Display',serif;font-size:1.05rem;
+  color:var(--gold);letter-spacing:.08em;
+  opacity:0;animation:fu .5s ease .38s forwards;
+}
+.illus{
+  width:clamp(100px,17vw,155px);
+  object-fit:contain;
+  opacity:0;animation:fu .55s ease .08s forwards;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.14));
+  flex-shrink:0;
+}
+.illus.big{width:clamp(120px,20vw,175px);}
+
+@keyframes fu{
+  from{opacity:0;transform:translateY(9px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ══════════════════════
+   COVER
+   ══════════════════════ */
+.cover{
+  position:absolute;right:0;top:0;
+  width:var(--ph);height:100%;
+  transform-origin:left center;
+  transform-style:preserve-3d;
+  perspective:1800px;
+  transition:transform 1.3s cubic-bezier(.645,.045,.355,1) .15s;
+  z-index:20;
+  border-radius:2px 8px 8px 2px;
+}
+.clip-frame.open .cover{transform:rotateY(-178deg);}
+
+.cover-front{
+  position:absolute;inset:0;
+  background:#fefaf2;
+  backface-visibility:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;
+  border-radius:2px 8px 8px 2px;
+  border-left:6px solid #d4b878;
+  overflow:hidden;
+  box-shadow:inset 0 0 0 10px #fefaf2, inset 0 0 0 12px #e8d5a8;
+}
+.cover-img{
+  width:65%;max-width:190px;
+  object-fit:contain;flex-shrink:0;
+  filter:drop-shadow(0 4px 12px rgba(0,0,0,.12));
+  margin-top:10px;
+}
+.cover-text-box{
+  width:100%;padding:12px 20px 18px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+}
+.cover-title{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(1.05rem,2.2vw,1.4rem);
+  color:var(--rust);text-align:center;line-height:1.35;letter-spacing:.02em;
+}
+.cover-title em{font-style:italic;font-size:1.15em;color:var(--cover1);}
+.cover-sub{font-size:clamp(.62rem,1.05vw,.75rem);color:var(--brown);opacity:.65;letter-spacing:.12em;}
+.cover-line{width:36px;height:1px;background:var(--gold);opacity:.6;margin:3px 0;}
+.cover-back{
+  position:absolute;inset:0;background:var(--page);
+  backface-visibility:hidden;transform:rotateY(180deg);
+  border-radius:2px 8px 8px 2px;
+}
+
+/* ── Hint ── */
+.hint{
+  font-size:clamp(.73rem,1.3vw,.85rem);
+  color:var(--brown);letter-spacing:.07em;
+  animation:pulse 2.6s ease-in-out infinite;
+  transition:opacity .4s;user-select:none;
+}
+.clip-frame.open ~ .hint{opacity:0;pointer-events:none;}
+@keyframes pulse{0%,100%{opacity:.4}50%{opacity:.82}}
+
+/* ── Navigation ── */
+.nav{
+  display:flex;align-items:center;gap:18px;
+  opacity:0;transition:opacity .5s ease .5s;
+  pointer-events:none;
+}
+.clip-frame.open ~ .nav{opacity:1;pointer-events:auto;}
+.nb{
+  background:var(--rust);color:#fce8c2;
+  border:none;padding:7px 20px;border-radius:20px;
+  font-family:'Playfair Display',serif;font-size:.76rem;cursor:pointer;
+  letter-spacing:.06em;box-shadow:0 3px 12px rgba(0,0,0,.22);
+  transition:transform .15s,box-shadow .15s;
+}
+.nb:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.28);}
+.nb:active{transform:translateY(0);}
+.nb:disabled{opacity:.3;cursor:default;transform:none;box-shadow:none;}
+.dots{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:200px;}
+.dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--brown);opacity:.22;cursor:pointer;
+  transition:opacity .3s,transform .3s;
+}
+.dot.on{opacity:1;background:var(--rust);transform:scale(1.3);}
+
+/* ── Star burst ── */
+.star{position:fixed;pointer-events:none;font-size:1.2rem;opacity:0;}
+.star.burst{animation:sburst .9s ease-out forwards;}
+@keyframes sburst{
+  0%{opacity:1;transform:translate(0,0) scale(.3)}
+  70%{opacity:1}
+  100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(1)}
+}
+
+/* ════════════════════════════════
+   MOBILE  (≤ 599px — single page)
+   ════════════════════════════════ */
+@media (max-width: 599px) {
+  :root{
+    --ph: min(86vw, 380px);
+    --bh: min(calc(var(--ph) * 1.42), 72svh);
+  }
+
+  body{ gap: 16px; }
+
+  /* No expansion on open — stays single page */
+  .clip-frame.open{
+    width: var(--ph) !important;
+    border-radius: 6px !important;
+  }
+
+  /* Book wrap same width as clip frame */
+  .book-wrap{ width: var(--ph) !important; }
+
+  /* Cover same width */
+  .cover{ width: var(--ph) !important; }
+
+  /* Single column layout */
+  .spread{ grid-template-columns: 1fr; }
+  .spread::after{ display: none; }
+  .sc{ grid-template-columns: 1fr; }
+
+  /* Hide both sides — JS reveals the correct one */
+  .pl, .pr{ display: none; }
+  .pl.show, .pr.show{ display: flex; }
+  .pl{ border-right: none; }
+
+  /* Bigger content for single-page view */
+  .body{ font-size: clamp(.92rem, 4.2vw, 1.12rem) !important; line-height: 1.7; }
+  .ttl{ font-size: clamp(1.5rem, 7.5vw, 2.1rem) !important; }
+  .lbl{ font-size: .82rem !important; }
+  .sig{ font-size: 1.1rem !important; }
+  .illus.big{ width: clamp(130px, 42vw, 200px) !important; }
+
+  /* Bigger cover image on mobile */
+  .cover-img{ width: 72% !important; max-width: 220px !important; }
+  .cover-title{ font-size: clamp(1.15rem, 5.5vw, 1.5rem) !important; }
+
+  /* Nav buttons */
+  .nb{ padding: 10px 28px; font-size: .88rem; }
+  .dot{ width: 7px; height: 7px; }
+  .dots{ gap: 6px; max-width: 180px; }
+
+  /* Badge */
+  .badge{ font-size: .68rem; padding: 5px 12px; top:12px; right:12px; }
+
+  /* Hint */
+  .hint{ font-size: .9rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="badge">📖 23 de Abril · Día del Libro</div>
+
+<!-- ═══ CLIP FRAME ═══ -->
+<div class="clip-frame" id="cf" onclick="openBook()">
+  <div class="book-wrap" id="bw">
+
+    <div class="spread">
+
+      <!-- Spread 0 -->
+      <div class="sc active" id="s0">
+        <div class="pl">
+          <img class="illus big" src="image/portada.png" alt=""/>
+          <span class="lbl">23 de Abril · 2026</span>
+          <div class="divl"></div>
+          <p class="body">Porque hoy el mundo entero<br>celebra los libros,<br>y yo te celebro a ti.</p>
+          <span class="pn l">i</span>
+        </div>
+        <div class="pr">
+          <span class="lbl">Para ti, Bubu</span>
+          <h2 class="ttl">Feliz Día del Libro<br>para mi<br><em>bubita hermosa</em> 🌸</h2>
+          <div class="divl"></div>
+          <p class="body">
+            Hay historias que te cambian<br>
+            con solo leerlas una vez.<br><br>
+            Tú me cambiaste<br>
+            con solo existir.
+          </p>
+          <span class="pn r">1</span>
+        </div>
+      </div>
+
+      <!-- Spread 1 -->
+      <div class="sc" id="s1">
+        <div class="pl">
+          <span class="lbl">Capítulo I</span>
+          <h2 class="ttl">El libro<br>favorito</h2>
+          <div class="divl"></div>
+          <p class="body">
+            Si los libros guardan mundos<br>
+            entre sus páginas,<br>
+            tú guardas el mío<br>
+            dentro de tu risa.<br><br>
+            Eres la historia que no termina,<br>
+            la que siempre quiero<br>
+            releer desde el principio.
+          </p>
+          <span class="pn l">2</span>
+        </div>
+        <div class="pr">
+          <img class="illus big" src="image/hoja1.png" alt=""/>
+          <p class="body" style="font-size:.92rem">
+            Así somos tú y yo —<br>
+            apoyados el uno en el otro,<br>
+            leyendo la vida juntos. 🐾
+          </p>
+          <div class="sig">✨ Equipo Bubu & Dudu ✨</div>
+          <span class="pn r">3</span>
+        </div>
+      </div>
+
+      <!-- Spread 2 -->
+      <div class="sc" id="s2">
+        <div class="pl">
+          <img class="illus big" src="image/hojaa2.png" alt=""/>
+          <p class="body" style="font-size:.92rem">
+            Dudu y Bubu,<br>
+            dos almas leyendo<br>el mismo cuento. 📖
+          </p>
+          <span class="pn l">4</span>
+        </div>
+        <div class="pr">
+          <span class="lbl">Capítulo II</span>
+          <h2 class="ttl">Nuestra<br>historia</h2>
+          <div class="divl"></div>
+          <p class="body">
+            Los personajes de papel<br>
+            viven aventuras prestadas.<br><br>
+            Pero la nuestra —<br>
+            la tuya y la mía —<br>
+            está escrita con tinta real,<br>
+            con días reales,<br>
+            con amor de verdad.
+          </p>
+          <span class="pn r">5</span>
+        </div>
+      </div>
+
+      <!-- Spread 3 -->
+      <div class="sc" id="s3">
+        <div class="pl">
+          <span class="lbl">Dedicatoria</span>
+          <h2 class="ttl">Para<br><em>siempre,<br>Bubu</em></h2>
+          <div class="divl"></div>
+          <p class="body">
+            Este libro no tiene fin.<br><br>
+            Sus páginas siguen en blanco,<br>
+            esperando los capítulos<br>
+            que todavía nos faltan<br>por vivir.<br><br>
+            Y quiero escribirlos todos<br>
+            contigo.
+          </p>
+          <span class="pn l">6</span>
+        </div>
+        <div class="pr">
+          <img class="illus big" src="image/hojafinal.png" alt=""/>
+          <p class="body" style="font-size:.92rem;margin-bottom:2px">
+            Con todo el amor que cabe<br>
+            en estas páginas y en las que faltan,
+          </p>
+          <div class="sig">— Dudu 💛</div>
+          <span class="pn r">7</span>
+        </div>
+      </div>
+
+    </div><!-- /spread -->
+
+    <!-- COVER -->
+    <div class="cover" id="cov">
+      <div class="cover-front">
+        <img class="cover-img" src="image/portada.png" alt=""/>
+        <div class="cover-text-box">
+          <div class="cover-title">Para <em>Bubu</em><br>con todo mi amor</div>
+          <div class="cover-line"></div>
+          <div class="cover-sub">de Dudu · 2026</div>
+        </div>
+      </div>
+      <div class="cover-back"></div>
+    </div>
+
+  </div>
+</div>
+
+<p class="hint" id="hint">✨ Toca el libro para abrirlo ✨</p>
+
+<div class="nav" id="nav">
+  <button class="nb" id="bp" onclick="go(-1)" disabled>← Anterior</button>
+  <div class="dots" id="dots"></div>
+  <button class="nb" id="bn" onclick="go(1)">Siguiente →</button>
+</div>
+
+<script>
+/* ── Mobile detection ── */
+const MOB = window.innerWidth <= 599;
+
+/* Mobile page map: order in which individual pages appear */
+const MPAGES = [
+  {s:0, side:'pr'},  // 0 - Greeting
+  {s:0, side:'pl'},  // 1 - Date + panda
+  {s:1, side:'pl'},  // 2 - El libro favorito
+  {s:1, side:'pr'},  // 3 - Pandas + Equipo
+  {s:2, side:'pl'},  // 4 - Pandas reading
+  {s:2, side:'pr'},  // 5 - Nuestra historia
+  {s:3, side:'pl'},  // 6 - Dedicatoria
+  {s:3, side:'pr'},  // 7 - Final + firma
+];
+
+const TOTAL = MOB ? MPAGES.length : 4;
+
+/* ── Petals ── */
+const PE=['🌸','🌺','📖','✨','🌼','💛','📚','🍂','⭐'];
+for(let i=0;i<22;i++){
+  const p=document.createElement('span');p.className='petal';
+  p.textContent=PE[i%PE.length];
+  p.style.left=Math.random()*100+'vw';
+  p.style.animationDuration=(8+Math.random()*12)+'s';
+  p.style.animationDelay=(Math.random()*15)+'s';
+  p.style.fontSize=(.7+Math.random()*1.1)+'rem';
+  document.body.appendChild(p);
+}
+
+/* ── Stars ── */
+const SE=['✨','⭐','🌟','💫','🌸','💛'];
+for(let i=0;i<18;i++){
+  const s=document.createElement('span');s.className='star';s.id='st'+i;
+  s.textContent=SE[i%SE.length];document.body.appendChild(s);
+}
+
+/* ── Dots ── */
+const dotsEl=document.getElementById('dots');
+for(let i=0;i<TOTAL;i++){
+  const d=document.createElement('span');
+  d.className='dot'+(i===0?' on':'');
+  d.dataset.i=i;
+  d.onclick=()=>{if(opened)go_to(i)};
+  dotsEl.appendChild(d);
+}
+
+let opened=false, cur=0;
+
+/* ── Reset & trigger animations on elements ── */
+function resetAnims(container){
+  container.querySelectorAll('.lbl,.ttl,.divl,.body,.sig,.illus').forEach(el=>{
+    el.style.animationName='none';void el.offsetWidth;el.style.animationName='';
+  });
+}
+
+/* ── Open book ── */
+function openBook(){
+  if(opened)return;
+  opened=true;
+  document.getElementById('cf').classList.add('open');
+  document.getElementById('cf').onclick=null;
+  if(MOB){
+    /* Show first mobile page (pr of s0) */
+    const {s,side}=MPAGES[0];
+    const sc=document.getElementById('s'+s);
+    resetAnims(sc.querySelector('.'+side));
+    sc.querySelector('.'+side).classList.add('show');
+  }
+  burst();
+}
+
+/* ── Star burst ── */
+function burst(){
+  const r=document.getElementById('cf').getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<18;i++){
+    const s=document.getElementById('st'+i);
+    const a=(i/18)*Math.PI*2, d=90+Math.random()*160;
+    s.style.cssText=`left:${cx}px;top:${cy}px;--tx:${Math.cos(a)*d}px;--ty:${Math.sin(a)*d}px;animation-delay:${i*.04}s`;
+    s.classList.remove('burst');void s.offsetWidth;s.classList.add('burst');
+  }
+}
+
+/* ── Navigate ── */
+function go_to(n){
+  if(n===cur)return;
+
+  if(MOB){
+    const pp=MPAGES[cur], np=MPAGES[n];
+    const prevSc=document.getElementById('s'+pp.s);
+    const nextSc=document.getElementById('s'+np.s);
+
+    /* Prep animations on next side */
+    resetAnims(nextSc.querySelector('.'+np.side));
+
+    /* Show the next side */
+    nextSc.querySelector('.'+np.side).classList.add('show');
+
+    /* Fade next spread in on top */
+    nextSc.classList.add('top','active');
+
+    setTimeout(()=>{
+      /* Hide previous side */
+      prevSc.querySelector('.'+pp.side).classList.remove('show');
+      /* If different spread, deactivate prev */
+      if(prevSc!==nextSc) prevSc.classList.remove('active');
+      nextSc.classList.remove('top');
+    },420);
+
+  } else {
+    /* Desktop: switch spreads */
+    const prev=document.getElementById('s'+cur);
+    const next=document.getElementById('s'+n);
+    resetAnims(next);
+    next.classList.add('top','active');
+    setTimeout(()=>{
+      prev.classList.remove('active');
+      next.classList.remove('top');
+    },420);
+  }
+
+  cur=n;
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i===n));
+  document.getElementById('bp').disabled=n===0;
+  document.getElementById('bn').disabled=n===TOTAL-1;
+}
+
+function go(d){go_to(Math.min(TOTAL-1,Math.max(0,cur+d)));}
+
+/* ── Swipe support (mobile) ── */
+if(MOB){
+  let tx=0;
+  document.addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+  document.addEventListener('touchend',e=>{
+    if(!opened)return;
+    const dx=e.changedTouches[0].clientX-tx;
+    if(Math.abs(dx)>50) go(dx<0?1:-1);
+  },{passive:true});
+}
+</script>
+</body>
+</html>
